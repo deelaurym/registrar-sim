@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "defaultTermId": "2027-spring",
+  "terms": [
+    {
+      "id": "2027-spring",
+      "label": "Spring 2027",
+      "file": "data/terms/2027-spring.json",
+      "courseCount": 430,
+      "sectionCount": 876,
+      "levels": [
+        "UG"
+      ],
+      "updatedAt": "2026-12-14T17:25:24.715148+00:00"
+    }
+  ]
+}

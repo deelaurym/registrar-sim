@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Local reference files (raw videos, exports, private data)
+reference/
+imports/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Environment & IDE
+.env
+.env.local
+.vscode/
+.idea/
