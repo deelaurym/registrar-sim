@@ -9,6 +9,7 @@ import {
   findTimeConflicts,
   formatSectionRadioSchedule,
   getMeetingHourRows,
+  meetingsOverlap,
   validateRegistration,
 } from './rules';
 import {
@@ -197,6 +198,30 @@ describe('Registration Rules Engine', () => {
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0].withCourseAbbr).toBe('MATH 161');
     expect(conflicts[0].day).toBe('T');
+  });
+
+  it('does not treat non-overlapping meetings in the same hour window as a conflict', () => {
+    const first = {
+      day: 'T',
+      startTime: '12:00',
+      endTime: '13:15',
+      startMin: 720,
+      endMin: 795,
+      room: 'Red Hall 1022 (C3)',
+    };
+    const second = {
+      day: 'T',
+      startTime: '13:30',
+      endTime: '14:45',
+      startMin: 810,
+      endMin: 885,
+      room: '7.105',
+    };
+
+    expect(getMeetingHourRows(first)).toEqual([12, 13]);
+    expect(getMeetingHourRows(second)).toEqual([13, 14]);
+    expect(meetingsOverlap(first, second)).toBe(false);
+    expect(meetingsOverlap(second, first)).toBe(false);
   });
 
   it('evaluates nested boolean prerequisite expressions from NU PDF', () => {

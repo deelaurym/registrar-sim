@@ -5,9 +5,10 @@ import {
   getRegisteredSections,
   getSectionEnrolled,
   isSectionAvailable,
+  meetingsOverlap,
 } from '../engine/rules';
 import { useRegistrarStore } from '../store/useRegistrarStore';
-import type { Course, Section } from '../types/registrar';
+import type { Course, Meeting, Section } from '../types/registrar';
 
 interface TimetableBlock {
   key: string;
@@ -19,6 +20,7 @@ interface TimetableBlock {
   faculty: string;
   room: string;
   isPreview: boolean;
+  meeting: Meeting;
 }
 
 const BASE_DAYS: Array<{ code: string; label: string }> = [
@@ -93,7 +95,7 @@ export function SelectedCoursesPage() {
           const cellKey = `${m.day}-${hr}`;
           const list = map.get(cellKey) ?? [];
           list.push({
-            key: `${isPreview ? 'pre' : 'reg'}-${course.id}-${sec.id}-${m.day}-${hr}`,
+            key: `${isPreview ? 'pre' : 'reg'}-${course.id}-${sec.id}-${m.day}-${hr}-${m.startMin}`,
             courseId: course.id,
             abbr: course.abbr,
             title: course.title,
@@ -102,6 +104,7 @@ export function SelectedCoursesPage() {
             faculty: sec.faculty,
             room: m.room || sec.room,
             isPreview,
+            meeting: m,
           });
           map.set(cellKey, list);
         }
@@ -392,74 +395,80 @@ export function SelectedCoursesPage() {
 
                       {dayColumns.map((day) => {
                         const blocks = gridMap.get(`${day.code}-${hour}`) ?? [];
-                        const hasConflict = blocks.length > 1;
                         return (
                           <td
                             key={day.code}
                             className="h-[46px] border-r border-slate-100 p-1 last:border-r-0"
                           >
                             <div className="space-y-1">
-                              {blocks.map((block) => (
-                                <div
-                                  key={block.key}
-                                  className={`relative rounded-lg p-2 text-[11.5px] leading-snug shadow-xs ${
-                                    block.isPreview
-                                      ? hasConflict
-                                        ? 'border-2 border-dashed border-red-500 bg-red-100 text-red-950'
-                                        : 'border border-slate-400/70 bg-slate-200/90 text-slate-900'
-                                      : 'border border-emerald-600/30 bg-emerald-500 text-white'
-                                  }`}
-                                >
-                                  {!block.isPreview && (
-                                    <button
-                                      type="button"
-                                      aria-label={`Drop ${block.abbr}`}
-                                      onClick={() =>
-                                        void dropRegisteredCourse(
-                                          block.courseId,
-                                        )
-                                      }
-                                      className="nu-red-x absolute right-1.5 top-1.5"
-                                      title={`Drop ${block.abbr}`}
-                                    >
-                                      ×
-                                    </button>
-                                  )}
+                              {blocks.map((block, idx) => {
+                                const hasConflict = blocks.some(
+                                  (other, otherIdx) =>
+                                    otherIdx !== idx &&
+                                    meetingsOverlap(block.meeting, other.meeting),
+                                );
+                                return (
+                                  <div
+                                    key={block.key}
+                                    className={`relative rounded-lg p-2 text-[11.5px] leading-snug shadow-xs ${
+                                      block.isPreview
+                                        ? hasConflict
+                                          ? 'border-2 border-dashed border-red-500 bg-red-100 text-red-950'
+                                          : 'border border-slate-400/70 bg-slate-200/90 text-slate-900'
+                                        : 'border border-emerald-600/30 bg-emerald-500 text-white'
+                                    }`}
+                                  >
+                                    {!block.isPreview && (
+                                      <button
+                                        type="button"
+                                        aria-label={`Drop ${block.abbr}`}
+                                        onClick={() =>
+                                          void dropRegisteredCourse(
+                                            block.courseId,
+                                          )
+                                        }
+                                        className="nu-red-x absolute right-1.5 top-1.5"
+                                        title={`Drop ${block.abbr}`}
+                                      >
+                                        ×
+                                      </button>
+                                    )}
 
-                                  <div className="pr-5 font-bold">
-                                    {block.title} ({block.abbr})
+                                    <div className="pr-5 font-bold">
+                                      {block.title} ({block.abbr})
+                                    </div>
+                                    <div
+                                      className={
+                                        block.isPreview
+                                          ? 'text-slate-700'
+                                          : 'text-emerald-50'
+                                      }
+                                    >
+                                      {block.sectionLabel} ({block.timeRange})
+                                    </div>
+                                    <div
+                                      className={
+                                        block.isPreview
+                                          ? 'text-slate-700'
+                                          : 'text-emerald-50'
+                                      }
+                                    >
+                                      {block.faculty}
+                                    </div>
+                                    <div
+                                      className={
+                                        block.isPreview
+                                          ? 'text-slate-600'
+                                          : 'font-medium text-white'
+                                      }
+                                    >
+                                      {block.isPreview
+                                        ? block.room
+                                        : `Room: ${block.room}`}
+                                    </div>
                                   </div>
-                                  <div
-                                    className={
-                                      block.isPreview
-                                        ? 'text-slate-700'
-                                        : 'text-emerald-50'
-                                    }
-                                  >
-                                    {block.sectionLabel} ({block.timeRange})
-                                  </div>
-                                  <div
-                                    className={
-                                      block.isPreview
-                                        ? 'text-slate-700'
-                                        : 'text-emerald-50'
-                                    }
-                                  >
-                                    {block.faculty}
-                                  </div>
-                                  <div
-                                    className={
-                                      block.isPreview
-                                        ? 'text-slate-600'
-                                        : 'font-medium text-white'
-                                    }
-                                  >
-                                    {block.isPreview
-                                      ? block.room
-                                      : `Room: ${block.room}`}
-                                  </div>
-                                </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           </td>
                         );
